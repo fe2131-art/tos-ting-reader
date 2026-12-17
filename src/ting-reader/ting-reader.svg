@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Self-drawn icon for Ting Reader: an open book with a play
+       button and sound arcs. No upstream logo or trademark used.
+       Transparent background, 7 nodes. -->
+  <path d="M14 36 Q39 24 64 34 Q89 24 114 36 L114 100 Q89 90 64 100 Q39 90 14 100 Z" fill="#0f766e"/>
+  <path d="M20 41 Q41 31 60 39 L60 94 Q41 86 20 96 Z" fill="#f0fdfa"/>
+  <path d="M108 41 Q87 31 68 39 L68 94 Q87 86 108 96 Z" fill="#f0fdfa"/>
+  <path d="M64 34 L64 100" stroke="#0f766e" stroke-width="3"/>
+  <path d="M54 52 L80 64 L54 76 Z" fill="#134e4a"/>
+  <path d="M86 52 Q94 64 86 76" fill="none" stroke="#134e4a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M92 46 Q104 64 92 82" fill="none" stroke="#134e4a" stroke-width="4" stroke-linecap="round"/>
+</svg>
