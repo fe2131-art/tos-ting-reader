@@ -1,0 +1,81 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Ting Reader: self-hosted audiobook platform, packaged
+    # unmodified from the official dqsq2e2/ting-reader Docker Hub
+    # image, version-pinned to the 2.0.8 tag for amd64 and arm64
+    # (verified from the Docker Hub tag API 2026-12-18; manifest
+    # digest sha256:df1ada07543a, amd64 69,926,748 B,
+    # arm64 71,195,122 B), not latest. AGPL-3.0 licensed (see
+    # upstream-LICENSE.txt) and the Ting Reader name is a
+    # trademark of its owner (see the .lang, disclosed in all
+    # 26 languages). Backend rewritten in Rust; SQLite3 inside.
+    # One container, one published port: only the web UI (3000
+    # inside the container) is published, at <NAS>:19531.
+    # No external database is used: the SQLite database and
+    # settings live in /app/data (see below).
+    image: dqsq2e2/ting-reader:2.0.8
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # /app/data holds the SQLite database, settings and the
+    # auto-generated JWT signing key. /app/storage is the default
+    # audiobook folder: copy audiobook files into it with the NAS
+    # file manager, then add it as a library in the admin panel
+    # and scan. /app/plugins holds plugins. /app/temp is the
+    # temporary cache. All four live under the TOS app data
+    # folder, so uninstall with data deletion removes everything
+    # and nothing is left outside the app data folder.
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/app/data
+      - /Volume1/DockerAppData/__APP_ID__/storage:/app/storage
+      - /Volume1/DockerAppData/__APP_ID__/plugins:/app/plugins
+      - /Volume1/DockerAppData/__APP_ID__/temp:/app/temp
+    # Web UI only (3000 inside the container) at <NAS>:19531.
+    # First login is admin / admin123: change the password in
+    # Settings immediately after logging in (the upstream README
+    # says so). Traffic is plain unencrypted HTTP, so use it
+    # only on a trusted LAN and never expose it to the internet
+    # (see the .lang, disclosed in all 26 languages). This is
+    # the only published port.
+    ports:
+      - "19531:3000"
+    environment:
+      - RUST_LOG=info
+      - TING_SERVER__HOST=0.0.0.0
+      - TING_SERVER__PORT=3000
+    # user: "1000:1000" is DELIBERATE (V1 remediation). The
+    # image ships no USER directive (upstream Dockerfile, final
+    # stage defaults to root), so the explicit numeric user
+    # makes non-root execution certain. All writes go to the
+    # four volumes above, so uid 1000 is expected to work;
+    # actual non-root startup is still TO BE CONFIRMED by the
+    # live boot check (see worker-b-draft.md). The app needs no
+    # root-only operation: port 3000 is unprivileged. No
+    # privileged mode, host networking or device access is
+    # needed. This non-root user is disclosed in the .lang in
+    # all 26 languages and in the submission Remarks.
+    # No TING_SECURITY__JWT_SECRET is set on purpose: the
+    # server generates and persists its JWT key automatically
+    # when none is configured (upstream README), so no secret
+    # is baked into the package.
+    user: "1000:1000"
+    # Healthcheck probes the public (unauthenticated) GET /health
+    # endpoint, which answers {"status":"ok","version":"2.0.8",...}.
+    # The runtime image is debian:bookworm-slim with no wget/curl, so
+    # the probe uses bash's /dev/tcp (bash ships in the base image;
+    # CMD form runs bash directly, not /bin/sh). Verified live in the
+    # chroot boot check (see research/terramaster-apps-916.md).
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000; printf 'GET /health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' >&3; grep -q '\"status\":\"ok\"' <&3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    # NO custom entrypoint (deliberate). The image's own
+    # CMD ["./ting-reader"] starts the Rust server itself.
+
+x-app-meta:
+  web:
+    port: 19531
+    protocol: http
